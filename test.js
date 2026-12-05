@@ -404,6 +404,90 @@ test('raw', async function (t) {
   )
 
   await t.test(
+    'should discard broken HTML when a proper comment node is found',
+    async function () {
+      assert.deepEqual(
+        raw(
+          h(null, [
+            {type: 'raw', value: '<i'},
+            {type: 'comment', value: 'a'},
+            {type: 'raw', value: '<b>'}
+          ])
+        ),
+        {
+          type: 'root',
+          data: {quirksMode: false},
+          children: [{type: 'comment', value: 'a'}, h('b')]
+        }
+      )
+    }
+  )
+
+  await t.test(
+    'should discard broken HTML when an empty element node is found',
+    async function () {
+      assert.deepEqual(
+        raw(
+          h(null, [
+            {type: 'raw', value: '<i'},
+            h('br'),
+            {type: 'raw', value: '<b>'}
+          ])
+        ),
+        {type: 'root', data: {quirksMode: false}, children: [h('br'), h('b')]}
+      )
+    }
+  )
+
+  await t.test(
+    'should discard attributes of broken HTML when a proper node is found',
+    async function () {
+      let attributes = ''
+      let index = -1
+
+      // More than 64, as `parse5` tracks attribute names differently then.
+      while (++index < 65) attributes += ' a' + index
+
+      assert.deepEqual(
+        raw(
+          h(null, [
+            {type: 'raw', value: '<i' + attributes},
+            h('br'),
+            {type: 'raw', value: '<b a0>'}
+          ])
+        ),
+        {
+          type: 'root',
+          data: {quirksMode: false},
+          children: [h('br'), h('b', {a0: ''})]
+        }
+      )
+    }
+  )
+
+  await t.test(
+    'should keep a broken comment when a proper node is found',
+    async function () {
+      assert.deepEqual(raw(h(null, [{type: 'raw', value: '<!--a'}, h('b')])), {
+        type: 'root',
+        data: {quirksMode: false},
+        children: [{type: 'comment', value: 'a'}, h('b')]
+      })
+    }
+  )
+
+  await t.test(
+    'should keep a broken tag opening when a proper node is found',
+    async function () {
+      assert.deepEqual(raw(h(null, [{type: 'raw', value: 'a <'}, h('b')])), {
+        type: 'root',
+        data: {quirksMode: false},
+        children: [{type: 'text', value: 'a <'}, h('b')]
+      })
+    }
+  )
+
+  await t.test(
     'should support passing through nodes w/o children',
     async function () {
       assert.deepEqual(
@@ -850,6 +934,26 @@ test('raw', async function (t) {
               h('title', ' b '),
               {type: 'text', value: ' c.'}
             ],
+            data: {quirksMode: false}
+          }
+        )
+      }
+    )
+
+    await t.test(
+      'should support a broken rcdata closing tag before a text node',
+      async function () {
+        assert.deepEqual(
+          raw(
+            h(null, [
+              {type: 'raw', value: '<title>a</'},
+              'b',
+              {type: 'raw', value: '</title>'}
+            ])
+          ),
+          {
+            type: 'root',
+            children: [h('title', 'a</b')],
             data: {quirksMode: false}
           }
         )
