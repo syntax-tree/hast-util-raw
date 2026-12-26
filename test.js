@@ -859,6 +859,43 @@ test('raw', async function (t) {
     await t.test('should drop empty texts', async function () {
       assert.deepEqual(raw(h('p', [''])), h('p'))
     })
+
+    await t.test(
+      'should keep a leading newline in an element in `pre`',
+      async function () {
+        assert.deepEqual(
+          raw(h('pre', [h('code', '\na')])),
+          h('pre', [h('code', '\na')])
+        )
+      }
+    )
+
+    await t.test(
+      'should keep a newline after a void element in `pre`',
+      async function () {
+        assert.deepEqual(
+          raw(h('pre', [h('br'), '\na'])),
+          h('pre', [h('br'), '\na'])
+        )
+      }
+    )
+
+    await t.test(
+      'should keep a leading newline in an element in `listing`',
+      async function () {
+        assert.deepEqual(
+          raw(h('listing', [h('b', '\na')])),
+          h('listing', [h('b', '\na')])
+        )
+      }
+    )
+
+    await t.test(
+      'should drop a newline right after the `pre` start tag',
+      async function () {
+        assert.deepEqual(raw(h('pre', '\na')), h('pre', 'a'))
+      }
+    )
   })
 
   await t.test('rcdata (`<textarea>`, `<title>`)', async function (t) {
